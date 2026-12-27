@@ -56,7 +56,7 @@ const save = () => {
 let view = "home", cat = 0, cur = null, page = 0, query = "", hist = [];
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const thumb = (id) => id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "";
-const shown = () => db.series.filter((s) => s.show && !s.del);
+const shown = () => db.series.filter((s) => s.show && !s.del && s.ids.length);
 const byId = (id) => db.series.find((s) => s.id == id);
 const btn = (a, label, cls = "", k = a) => `<button class="${cls}" data-a="${a}" data-k="${k}">${label}</button>`;
 const card = (s, a) => btn(`${a}:${s.id}`, `<img src="${thumb(s.ids[0])}" alt=""><span>${s.fav ? "★ " : ""}${esc(s.name)}<small>${s.ids.length} פרקים</small></span>`, "s");
@@ -236,7 +236,7 @@ function act(a) {
     page = +x;
     render();
   }
-  if (c == "play") play(+x, +y);
+  if (c == "play") play(x, +y);
   if (c == "rand") {
     const l = s ? [s] : shown();
     if (!l.length) return;
@@ -336,7 +336,27 @@ document.addEventListener("keydown", (e) => {
   best == null ? void 0 : best.focus();
   best == null ? void 0 : best.scrollIntoView({ block: "nearest" });
 });
+// name, category (0 cartoons, 1 Israeli TV, 2 English), YouTube playlist id
+const DEFAULTS = [
+  ["הלב", 0, "PL6QYnHsLVyNVdVlBgkbcNJh4895ixkdFp"],
+  ["הדרדסים", 0, "PLig2mjpwQBZkgIgp6HwDRJjRkRNdnFV-l"],
+  ["נעלולי פלא", 1, "PLKxN_WC07JzLO69kmp8eknNIb-HsWxM4x"],
+  ["ארתור", 2, "PLuzvx7jZbDrF56NlnEPuA01eG2PJUwC1z"],
+  ["WWF Superstars", 2, "PL9ikjIJQ4_xsmxlfqxPwLDZkX94uC4LfM"]
+];
+for (const [name, c, list] of DEFAULTS)
+  if (!db.series.some((s) => s.id == list))
+    db.series.push({ id: list, list, name, cat: c, ids: [], show: true, fav: false });
 render();
+YT.ready(async () => {
+  for (const s of db.series.filter((s) => s.list && !s.ids.length)) {
+    try {
+      s.ids = await playlistIds(s.list);
+      save();
+      if (view == "home" && !now) render();
+    } catch (e) {}
+  }
+});
 </script>
 </body>
 </html>
